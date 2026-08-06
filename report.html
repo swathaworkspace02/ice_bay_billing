@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICE BAY — Daily Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --lemon: #FFEA00;
+    --navy: #0B2545;
+    --navy-soft: #1A3A6B;
+    --mint-deep: #009688;
+    --berry-deep: #E63377;
+    --paper: #FFFFFF;
+    --cream: #FFF8DC;
+    --brand: #2934cf;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    background: var(--lemon);
+    background-image:
+      radial-gradient(circle at 8% 12%, rgba(255,255,255,0.35) 0, transparent 40%),
+      radial-gradient(circle at 92% 85%, rgba(255,255,255,0.25) 0, transparent 45%);
+    color: var(--navy);
+    font-family: 'Poppins', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  header{
+    text-align:center;
+    padding: 36px 20px 20px;
+  }
+
+  .back-link{
+    display:inline-block;
+    margin-bottom: 14px;
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 0.85rem;
+    color: var(--navy);
+    text-decoration:none;
+    border: 2px solid var(--navy);
+    padding: 6px 14px;
+    border-radius: 20px;
+  }
+  .back-link:hover{ background: rgba(11,37,69,0.06); }
+
+  h1{
+    font-family:'Fredoka', sans-serif;
+    font-weight:700;
+    font-size: clamp(2rem, 6vw, 3rem);
+    color: var(--brand);
+    letter-spacing: 1.5px;
+    text-shadow: 2px 2px 0 rgba(255,255,255,0.5);
+  }
+
+  .caption{
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 1.05rem;
+    color: var(--berry-deep);
+    margin-top: 4px;
+  }
+
+  #reportDate{
+    font-family:'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--navy-soft);
+    margin-top: 6px;
+  }
+
+  .wrap{
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* ---------- TOTAL REVENUE BANNER ---------- */
+  .revenue-banner{
+    background: var(--brand);
+    color:#fff;
+    border-radius: 18px;
+    padding: 26px 24px;
+    text-align:center;
+    box-shadow: 0 8px 0 rgba(11,37,69,0.18);
+    margin-bottom: 26px;
+  }
+  .revenue-banner .rb-label{
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 1rem;
+    letter-spacing: 0.5px;
+    opacity: 0.9;
+  }
+  .revenue-banner .rb-amt{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size: clamp(2.2rem, 8vw, 3rem);
+    margin-top: 6px;
+  }
+  .revenue-sub{
+    display:flex;
+    justify-content:center;
+    gap: 28px;
+    margin-top: 12px;
+    font-family:'Space Mono', monospace;
+    font-size: 0.8rem;
+    opacity: 0.92;
+  }
+
+  .toolbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .date-picker-group{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family:'Fredoka', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .date-picker-input{
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 2px solid var(--navy);
+    background: var(--paper);
+    color: var(--navy);
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+  }
+  .refresh-btn{
+    background: var(--navy);
+    color: var(--lemon);
+    border:none;
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 0.85rem;
+    cursor:pointer;
+  }
+  .refresh-btn:hover{ filter: brightness(1.15); }
+
+  /* ---------- BILLS TABLE ---------- */
+  .table-card{
+    background: var(--paper);
+    border-radius: 16px;
+    box-shadow: 0 6px 0 rgba(11,37,69,0.12);
+    overflow:hidden;
+  }
+
+  table{
+    width:100%;
+    border-collapse: collapse;
+  }
+
+  thead th{
+    background: var(--navy);
+    color: var(--lemon);
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 0.85rem;
+    text-align:left;
+    padding: 12px 18px;
+  }
+  thead th:last-child, tbody td:last-child{ text-align:right; }
+
+  tbody td{
+    padding: 12px 18px;
+    font-family:'Space Mono', monospace;
+    font-size: 0.88rem;
+    border-bottom: 1px dashed rgba(11,37,69,0.15);
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background: var(--cream); }
+
+  .bill-no-cell{
+    font-weight:700;
+    color: var(--brand);
+  }
+
+  .date-cell{
+    color: var(--navy-soft);
+  }
+
+  .amt-cell{ font-weight:700; }
+
+  .empty-state, .loading-state, .error-state{
+    text-align:center;
+    padding: 40px 20px;
+    color: var(--navy-soft);
+    font-size: 0.9rem;
+  }
+  .error-state{ color: var(--berry-deep); }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">&larr; Back to Billing</a>
+  <h1>ICE BAY</h1>
+  <div class="caption">Daily Report</div>
+  <div id="reportDate">Loading date…</div>
+</header>
+
+<div class="wrap">
+
+  <div class="revenue-banner">
+    <div class="rb-label">TOTAL REVENUE FOR SELECTED DATE</div>
+    <div class="rb-amt" id="totalRevenue">₹0</div>
+    <div class="revenue-sub">
+      <span>Bills: <strong id="billCount">0</strong></span>
+      <span>Avg / Bill: <strong id="avgBill">₹0</strong></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="date-picker-group">
+      <label for="dateSelect">Select Date:</label>
+      <input type="date" id="dateSelect" class="date-picker-input">
+    </div>
+    <button class="refresh-btn" id="refreshBtn">Refresh</button>
+  </div>
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Bill Number</th>
+          <th>Date & Time</th>
+          <th>Total Amount Paid</th>
+        </tr>
+      </thead>
+      <tbody id="reportTableBody">
+        <tr><td colspan="3"><div class="loading-state">Loading…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  const SUPABASE_URL = "https://wtvnuutsolipulzpatvx.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind0dm51dXRzb2xpcHVsenBhdHZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwMjA5OTIsImV4cCI6MjEwMTU5Njk5Mn0.MZ2puiqUKXg_rESfE1j9Io7sfFY8F1t3qQTtX1KvqSg";
+
+  let supabaseClient = null;
+  const supabaseReady = SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20;
+  if(supabaseReady){
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+
+  const dateSelect = document.getElementById("dateSelect");
+  const today = new Date();
+  
+  // Set default date input value to today (YYYY-MM-DD format)
+  const tzOffset = today.getTimezoneOffset() * 60000;
+  const localISODate = (new Date(Date.now() - tzOffset)).toISOString().split('T')[0];
+  dateSelect.value = localISODate;
+
+  async function loadReport(){
+    const bodyEl = document.getElementById("reportTableBody");
+    const totalEl = document.getElementById("totalRevenue");
+    const countEl = document.getElementById("billCount");
+    const avgEl = document.getElementById("avgBill");
+    const reportDateEl = document.getElementById("reportDate");
+
+    const selectedDateStr = dateSelect.value;
+    if(!selectedDateStr) return;
+
+    // Format selected date display header
+    const [year, month, day] = selectedDateStr.split('-');
+    const selectedDate = new Date(year, month - 1, day);
+    reportDateEl.textContent = selectedDate.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+
+    if(!supabaseReady){
+      bodyEl.innerHTML = '<tr><td colspan="3"><div class="error-state">Supabase isn\'t configured — connect it in index.html to enable reports.</div></td></tr>';
+      return;
+    }
+
+    bodyEl.innerHTML = '<tr><td colspan="3"><div class="loading-state">Loading…</div></td></tr>';
+
+    // Calculate start and end range for selected date
+    const startOfDay = new Date(year, month - 1, day, 0, 0, 0, 0).toISOString();
+    const endOfDay = new Date(year, month - 1, day, 23, 59, 59, 999).toISOString();
+
+    const { data, error } = await supabaseClient
+      .from("bills")
+      .select("bill_number, total, created_at")
+      .gte("created_at", startOfDay)
+      .lte("created_at", endOfDay)
+      .order("created_at", { ascending: false });
+
+    if(error){
+      bodyEl.innerHTML = `<tr><td colspan="3"><div class="error-state">Couldn't load report: ${error.message}</div></td></tr>`;
+      return;
+    }
+
+    const billCount = data.length;
+    const totalRevenue = data.reduce((s, b) => s + Number(b.total), 0);
+
+    totalEl.textContent = "₹" + totalRevenue;
+    countEl.textContent = billCount;
+    avgEl.textContent = "₹" + (billCount ? Math.round(totalRevenue / billCount) : 0);
+
+    if(billCount === 0){
+      bodyEl.innerHTML = '<tr><td colspan="3"><div class="empty-state">No bills generated for this date.</div></td></tr>';
+      return;
+    }
+
+    bodyEl.innerHTML = data.map(b => {
+      const billDate = new Date(b.created_at).toLocaleString('en-IN', { 
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' 
+      });
+      return `
+        <tr>
+          <td class="bill-no-cell">${b.bill_number}</td>
+          <td class="date-cell">${billDate}</td>
+          <td class="amt-cell">₹${Number(b.total)}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  dateSelect.addEventListener("change", loadReport);
+  document.getElementById("refreshBtn").addEventListener("click", loadReport);
+  loadReport();
+</script>
+
+</body>
+</html>

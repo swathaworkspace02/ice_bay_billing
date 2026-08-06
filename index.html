@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICE BAY — Yummy Pops!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --lemon: #FFEA00;
+    --lemon-deep: #FFD400;
+    --navy: #0B2545;
+    --navy-soft: #1A3A6B;
+    --mint: #00B8A9;
+    --mint-deep: #009688;
+    --berry: #FF4D8D;
+    --berry-deep: #E63377;
+    --stick: #D9A860;
+    --paper: #FFFFFF;
+    --cream: #FFF8DC;
+    --brand: #2934cf;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    background: var(--lemon);
+    background-image:
+      radial-gradient(circle at 8% 12%, rgba(255,255,255,0.35) 0, transparent 40%),
+      radial-gradient(circle at 92% 85%, rgba(255,255,255,0.25) 0, transparent 45%);
+    color: var(--navy);
+    font-family: 'Poppins', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 60px;
+    padding-top: 46px;
+  }
+
+  /* ---------- FLOATING REVENUE BAR ---------- */
+  .floating-bar{
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 200;
+    background: var(--brand);
+    color: #fff;
+    font-family:'Space Mono', monospace;
+    font-size: 0.85rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 10px;
+    padding: 9px 12px;
+    box-shadow: 0 3px 10px rgba(11,37,69,0.25);
+    flex-wrap: wrap;
+    text-align:center;
+  }
+  .floating-bar .fb-label{ opacity:0.85; letter-spacing: 0.5px; }
+  .floating-bar .fb-amt{ font-weight:700; font-size: 1rem; }
+  .floating-bar .fb-refresh{
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color:#fff;
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-family:'Space Mono', monospace;
+    font-size: 0.72rem;
+    cursor:pointer;
+  }
+  .floating-bar .fb-refresh:hover{ background: rgba(255,255,255,0.32); }
+
+  /* ---------- SEARCH BAR ---------- */
+  .search-bar{
+    max-width: 1280px;
+    margin: 0 auto 18px;
+    padding: 0 24px;
+    display:flex;
+    gap: 10px;
+  }
+  .search-bar input{
+    flex:1;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 2px solid var(--navy);
+    font-family:'Poppins', sans-serif;
+    font-size: 0.95rem;
+    background: var(--paper);
+    color: var(--navy);
+  }
+  .search-bar input:focus{ outline: none; border-color: var(--brand); }
+  .search-bar button{
+    padding: 0 22px;
+    border-radius: 12px;
+    border: none;
+    background: var(--brand);
+    color:#fff;
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 0.95rem;
+    cursor:pointer;
+  }
+  .search-bar button:hover{ filter: brightness(1.1); }
+  .pop-card.hidden-by-search{ display:none !important; }
+
+  /* ---------- HEADER ---------- */
+  header{
+    text-align:center;
+    padding: 40px 20px 24px;
+    position: relative;
+  }
+
+  .logo-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 14px;
+  }
+
+  .pop-icon{ width:52px; height:52px; }
+
+  h1{
+    font-family:'Fredoka', sans-serif;
+    font-weight:700;
+    font-size: clamp(2.6rem, 8vw, 4.2rem);
+    color: var(--brand);
+    letter-spacing: 2px;
+    text-shadow: 3px 3px 0 rgba(255,255,255,0.5);
+  }
+
+  .caption{
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 1.25rem;
+    color: var(--berry-deep);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  .header-rule{
+    width: 120px;
+    height: 5px;
+    background: var(--navy);
+    border-radius: 4px;
+    margin: 16px auto 0;
+    position: relative;
+  }
+  .header-rule::before, .header-rule::after{
+    content:"";
+    position:absolute;
+    top:-4px;
+    width:13px; height:13px;
+    border-radius:50%;
+    background: var(--navy);
+  }
+  .header-rule::before{ left:-20px; }
+  .header-rule::after{ right:-20px; }
+
+  /* ---------- LAYOUT ---------- */
+  .wrap{
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 10px 24px 0;
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    gap: 28px;
+    align-items:start;
+  }
+
+  @media (max-width: 900px){
+    .wrap{ grid-template-columns: 1fr; }
+  }
+
+  main{ min-width:0; }
+
+  /* ---------- CATEGORY SECTIONS ---------- */
+  .category{
+    margin-bottom: 34px;
+  }
+
+  .category-title{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-family:'Fredoka', sans-serif;
+    font-size: 1.5rem;
+    font-weight:600;
+    color: var(--paper);
+    margin-bottom: 16px;
+    padding: 10px 20px;
+    border-radius: 14px;
+    width: fit-content;
+  }
+
+  .category-title.milk{ background: var(--mint-deep); }
+  .category-title.water{ background: var(--berry-deep); }
+
+  .category-title .tag-count{
+    font-family:'Space Mono', monospace;
+    font-size: 0.75rem;
+    background: rgba(255,255,255,0.25);
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+  }
+
+  /* ---------- POP CARD (signature element) ---------- */
+  .pop-card{
+    position:relative;
+    background: var(--paper);
+    border-radius: 16px 16px 8px 8px;
+    padding: 12px 10px 22px;
+    text-align:center;
+    box-shadow: 0 6px 0 rgba(11,37,69,0.12);
+    transition: transform .15s ease, box-shadow .15s ease;
+    cursor:pointer;
+    user-select:none;
+    border: 2px solid transparent;
+  }
+
+  .pop-card:hover{
+    transform: translateY(-4px);
+    box-shadow: 0 10px 0 rgba(11,37,69,0.14);
+  }
+  .pop-card.active{
+    border-color: var(--navy);
+  }
+
+  .pop-card::after{
+    /* the stick */
+    content:"";
+    position:absolute;
+    bottom: -18px;
+    left:50%;
+    transform: translateX(-50%);
+    width: 14px;
+    height: 32px;
+    background: var(--stick);
+    border-radius: 0 0 6px 6px;
+  }
+
+  .pop-shape{
+    width: 36px;
+    height: 44px;
+    margin: 6px auto 6px;
+    border-radius: 40% 40% 20% 20% / 45% 45% 15% 15%;
+    position:relative;
+  }
+  .milk .pop-shape{ background: linear-gradient(160deg, var(--mint), #6FE3D6); }
+  .water .pop-shape{ background: linear-gradient(160deg, var(--berry), #FF9CC0); }
+  .pop-shape::before{
+    content:"";
+    position:absolute;
+    top:8px; left:8px;
+    width:14px; height:20px;
+    background: rgba(255,255,255,0.45);
+    border-radius: 50%;
+    transform: rotate(20deg);
+  }
+
+  .pop-name{
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 0.88rem;
+    color: var(--navy);
+    line-height:1.2;
+    min-height: 1.7em;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .pop-price{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    color: var(--berry-deep);
+    font-size: 0.88rem;
+    margin-top: 3px;
+  }
+
+  .qty-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .qty-btn{
+    width: 24px; height:24px;
+    border-radius: 50%;
+    border: 2px solid var(--navy);
+    background: var(--lemon);
+    color: var(--navy);
+    font-weight:700;
+    font-size: 1rem;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    line-height:1;
+    transition: background .12s;
+  }
+  .qty-btn:hover{ background: var(--lemon-deep); }
+  .qty-btn:active{ transform: scale(0.92); }
+
+  .qty-val{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    min-width: 22px;
+    text-align:center;
+    font-size: 1.05rem;
+  }
+
+  /* ---------- BILL PANEL (receipt) ---------- */
+  .bill-panel{
+    position: sticky;
+    top: 20px;
+    background: var(--cream);
+    border-radius: 16px;
+    padding: 24px 22px 28px;
+    box-shadow: 0 10px 30px rgba(11,37,69,0.18);
+    border: 3px dashed var(--navy);
+  }
+
+  .bill-title{
+    font-family:'Fredoka', sans-serif;
+    font-weight:700;
+    font-size: 1.3rem;
+    color: var(--navy);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+
+  .bill-no{
+    font-family:'Space Mono', monospace;
+    font-size: 0.72rem;
+    background: var(--navy);
+    color: var(--lemon);
+    padding: 4px 9px;
+    border-radius: 20px;
+  }
+
+  .field{
+    margin-top: 14px;
+  }
+  .field label{
+    display:block;
+    font-size: 0.78rem;
+    font-weight:600;
+    color: var(--navy-soft);
+    margin-bottom: 4px;
+  }
+  .field input{
+    width:100%;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 2px solid var(--navy-soft);
+    font-family:'Poppins', sans-serif;
+    font-size: 0.92rem;
+    background: var(--paper);
+    color: var(--navy);
+  }
+  .field input:focus{ outline: 2px solid var(--berry); border-color: var(--berry); }
+
+  .cart-list{
+    margin-top: 18px;
+    border-top: 2px dashed var(--navy-soft);
+    padding-top: 12px;
+    max-height: 260px;
+    overflow-y:auto;
+  }
+
+  .cart-empty{
+    font-size: 0.85rem;
+    color: var(--navy-soft);
+    text-align:center;
+    padding: 18px 0;
+    font-style: italic;
+  }
+
+  .cart-row{
+    display:grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+    align-items:center;
+    font-size: 0.85rem;
+    padding: 6px 0;
+    border-bottom: 1px dotted rgba(11,37,69,0.2);
+  }
+  .cart-row .ci-name{ font-weight:600; }
+  .cart-row .ci-qty{ font-family:'Space Mono', monospace; color: var(--navy-soft); }
+  .cart-row .ci-amt{ font-family:'Space Mono', monospace; font-weight:700; text-align:right; min-width: 52px; }
+
+  .cart-remove{
+    background:none; border:none; color: var(--berry-deep);
+    font-weight:700; cursor:pointer; font-size: 0.95rem;
+    padding: 0 2px;
+  }
+
+  .totals{
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 2px dashed var(--navy-soft);
+  }
+  .totals-row{
+    display:flex;
+    justify-content:space-between;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+    color: var(--navy-soft);
+  }
+  .totals-row.grand{
+    font-size: 1.25rem;
+    font-weight:700;
+    color: var(--navy);
+    font-family:'Fredoka', sans-serif;
+  }
+
+  .btn-row{
+    display:flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .btn{
+    flex:1;
+    padding: 12px 10px;
+    border-radius: 10px;
+    border:none;
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 0.95rem;
+    cursor:pointer;
+    transition: transform .1s ease, filter .1s ease;
+  }
+  .btn:active{ transform: scale(0.97); }
+  .btn-generate{ background: var(--navy); color: var(--lemon); }
+  .btn-generate:hover{ filter: brightness(1.15); }
+  .btn-generate:disabled{ background:#9aa7b8; cursor:not-allowed; }
+  .btn-clear{ background: transparent; color: var(--berry-deep); border: 2px solid var(--berry-deep); }
+  .btn-clear:hover{ background: rgba(255,77,141,0.1); }
+
+  .btn-report{
+    width: 100%;
+    margin-top: 12px;
+    padding: 9px;
+    border-radius: 10px;
+    border: 2px solid var(--navy);
+    background: transparent;
+    color: var(--navy);
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    font-size: 0.85rem;
+    cursor:pointer;
+  }
+  .btn-report:hover{ background: rgba(11,37,69,0.06); }
+
+  .header-report{
+    width: auto;
+    display: inline-flex;
+    align-items:center;
+    gap:8px;
+    margin: 20px auto 0;
+    padding: 10px 24px;
+    background: var(--navy);
+    color: var(--lemon);
+    box-shadow: 0 4px 0 rgba(11,37,69,0.25);
+    font-size: 0.95rem;
+    letter-spacing: 0.5px;
+  }
+  .header-report:hover{
+    background: var(--navy-soft);
+    transform: translateY(-2px);
+  }
+  .header-report:active{ transform: translateY(0); }
+
+  .sync-tag{
+    font-family:'Space Mono', monospace;
+    font-size: 0.68rem;
+    text-align:center;
+    margin-top: 8px;
+    color: var(--navy-soft);
+  }
+  .sync-tag.ok{ color: var(--mint-deep); }
+  .sync-tag.err{ color: var(--berry-deep); }
+
+  /* ---------- REPORT MODAL ---------- */
+  .modal-overlay{
+    display:none;
+    position: fixed; inset:0;
+    background: rgba(11,37,69,0.55);
+    align-items:center; justify-content:center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-overlay.show{ display:flex; }
+
+  .receipt{
+    background: var(--paper);
+    width: 100%;
+    max-width: 380px;
+    border-radius: 10px;
+    padding: 26px 24px 20px;
+    max-height: 88vh;
+    overflow-y:auto;
+    position:relative;
+    font-family:'Space Mono', monospace;
+    color: var(--navy);
+  }
+
+  .receipt-header{
+    text-align:center;
+    font-family:'Fredoka', sans-serif;
+    margin-bottom: 10px;
+  }
+  .receipt-header .rh-name{ font-size: 1.7rem; font-weight:700; letter-spacing:1px; color: var(--brand); }
+  .receipt-header .rh-cap{ font-size: 0.85rem; color: var(--berry-deep); font-weight:600; }
+  .receipt-header .rh-bill{
+    margin-top: 10px;
+    display:inline-block;
+    background: var(--navy);
+    color: var(--lemon);
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size: 0.85rem;
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+
+  .receipt hr{
+    border: none;
+    border-top: 1px dashed var(--navy);
+    margin: 12px 0;
+  }
+
+  .receipt-items{ font-size: 0.8rem; margin-top: 8px; }
+  .ritem{ display:flex; justify-content:space-between; margin-bottom:3px; }
+  .ritem .rq{ color: var(--navy-soft); }
+
+  .receipt-total{
+    display:flex; justify-content:space-between;
+    font-size: 1.05rem; font-weight:700; margin-top: 6px;
+  }
+
+  .modal-actions{
+    display:flex; gap:10px; margin-top: 18px;
+  }
+  .modal-actions .btn{ padding: 10px; font-size: 0.88rem; }
+  .btn-print{ background: var(--mint-deep); color: #fff; }
+  .btn-close{ background: transparent; color: var(--navy); border: 2px solid var(--navy); }
+
+  @media print{
+    body *{ visibility:hidden; }
+    .receipt, .receipt *{ visibility:visible; }
+    .receipt{ position:absolute; top:0; left:0; box-shadow:none; max-height:none; }
+    .modal-actions{ display:none; }
+    .modal-overlay{ background:none; position:static; }
+  }
+
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-thumb{ background: var(--navy-soft); border-radius:10px; }
+</style>
+</head>
+<body>
+
+<div class="floating-bar" id="floatingBar">
+  <span class="fb-label">💰 Total Bill Amount Generated Today</span>
+  <span class="fb-amt" id="floatingTotal">₹0</span>
+  <button class="fb-refresh" id="floatingRefreshBtn">Refresh</button>
+</div>
+
+<header>
+  <div class="logo-row">
+    <svg class="pop-icon" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+      <rect x="28" y="42" width="8" height="20" rx="3" fill="#D9A860"/>
+      <path d="M12 24c0-11 9-20 20-20s20 9 20 20c0 12-9 22-20 22S12 36 12 24z" fill="#00B8A9"/>
+      <ellipse cx="22" cy="16" rx="5" ry="7" fill="#ffffff" opacity="0.4" transform="rotate(20 22 16)"/>
+    </svg>
+    <h1>ICE BAY</h1>
+  </div>
+  <div class="caption">Yummy Pops!</div>
+  <div class="header-rule"></div>
+  <a class="btn-report header-report" id="reportBtn" href="report.html" target="_blank" rel="noopener" style="text-decoration:none; display:inline-flex;">📊 Daily Report</a>
+</header>
+
+<div class="search-bar">
+  <input type="text" id="searchInput" placeholder="Search a pop by name…" />
+  <button id="searchBtn">Search</button>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="category">
+      <div class="category-title milk">🥛 Milk Based Pops <span class="tag-count" id="milkCount">9 flavors</span></div>
+      <div class="grid" id="milkGrid"></div>
+    </div>
+
+    <div class="category">
+      <div class="category-title water">💧 Water Based Pops <span class="tag-count" id="waterCount">6 flavors</span></div>
+      <div class="grid" id="waterGrid"></div>
+    </div>
+  </main>
+
+  <aside class="bill-panel">
+    <div class="bill-title">
+      Current Bill <span class="bill-no" id="billNoTag">IB0001</span>
+    </div>
+    <div class="cart-list" id="cartList">
+      <div class="cart-empty">No pops selected yet — tap a card or use + to add items.</div>
+    </div>
+
+    <div class="totals">
+      <div class="totals-row"><span>Items</span><span id="itemCountTxt">0</span></div>
+      <div class="totals-row grand"><span>Total</span><span id="grandTotal">₹0</span></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-clear" id="clearBtn">Clear</button>
+      <button class="btn btn-generate" id="generateBtn" disabled>Generate Bill</button>
+    </div>
+    <div class="sync-tag" id="syncTag"></div>
+  </aside>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="receipt">
+    <div class="receipt-header">
+      <div class="rh-name">ICE BAY</div>
+      <div class="rh-cap">Yummy Pops!</div>
+      <div class="rh-bill" id="receiptBillNo">IB0001</div>
+    </div>
+    <hr>
+    <div class="receipt-items" id="receiptItems"></div>
+    <hr>
+    <div class="receipt-total"><span>TOTAL</span><span id="receiptTotal">₹0</span></div>
+    <div class="modal-actions">
+      <button class="btn btn-close" id="closeModalBtn">Close</button>
+      <button class="btn btn-print" id="printBtn">Print</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* =========================================================
+     SUPABASE CONFIG — paste your Project URL and anon public key
+     (Supabase dashboard → Settings → API)
+     ========================================================= */
+  const SUPABASE_URL = "https://wtvnuutsolipulzpatvx.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind0dm51dXRzb2xpcHVsenBhdHZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwMjA5OTIsImV4cCI6MjEwMTU5Njk5Mn0.MZ2puiqUKXg_rESfE1j9Io7sfFY8F1t3qQTtX1KvqSg";
+
+  let supabaseClient = null;
+  const supabaseReady = SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20;
+  if(supabaseReady){
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+</script>
+
+<script>
+  const MILK_ITEMS = [
+    { name: "Lotus Biscoff", price: 30 },
+    { name: "Oreo", price: 30 },
+    { name: "Kitkat", price: 30 },
+    { name: "Bounty", price: 30 },
+    { name: "Payasam", price: 20 },
+    { name: "Biriyani", price: 20 },
+    { name: "Chikkoo", price: 20 },
+    { name: "Vanilla", price: 20 },
+    { name: "Bubble Gum", price: 20 },
+  ];
+
+  const WATER_ITEMS = [
+    { name: "Rose Water", price: 20 },
+    { name: "Litchi", price: 20 },
+    { name: "Orange", price: 20 },
+    { name: "Mango", price: 30 },
+    { name: "Puli Water", price: 20 },
+    { name: "Passion Fruit", price: 30 },
+  ];
+
+  let billNumber = 1;
+  const cart = {}; // key: "category|name" -> {name, price, qty, category}
+
+  function billTag(n){ return "IB" + String(n).padStart(4, "0"); }
+
+  // Automatically fetch the latest bill count from Supabase to ensure unique sequence
+  async function fetchLatestBillNumber(){
+    if(!supabaseReady) return;
+    const { data, error } = await supabaseClient
+      .from("bills")
+      .select("bill_number")
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if(!error && data && data.length > 0){
+      const lastBillNo = data[0].bill_number;
+      const numMatch = lastBillNo.match(/\d+/);
+      if(numMatch){
+        billNumber = parseInt(numMatch[0], 10) + 1;
+        document.getElementById("billNoTag").textContent = billTag(billNumber);
+      }
+    }
+  }
+
+  function keyOf(cat, name){ return cat + "|" + name; }
+
+  function renderGrid(items, category, gridEl){
+    gridEl.innerHTML = "";
+    items.forEach(item => {
+      const k = keyOf(category, item.name);
+      const card = document.createElement("div");
+      card.className = "pop-card " + category;
+      card.dataset.key = k;
+      card.dataset.name = item.name.toLowerCase();
+      card.innerHTML = `
+        <div class="pop-shape"></div>
+        <div class="pop-name">${item.name}</div>
+        <div class="pop-price">₹${item.price}</div>
+        <div class="qty-row">
+          <button class="qty-btn minus" aria-label="Decrease">−</button>
+          <span class="qty-val">0</span>
+          <button class="qty-btn plus" aria-label="Increase">+</button>
+        </div>
+      `;
+      gridEl.appendChild(card);
+
+      const qtyValEl = card.querySelector(".qty-val");
+      card.querySelector(".plus").addEventListener("click", (e) => {
+        e.stopPropagation();
+        changeQty(category, item, 1, qtyValEl, card);
+      });
+      card.querySelector(".minus").addEventListener("click", (e) => {
+        e.stopPropagation();
+        changeQty(category, item, -1, qtyValEl, card);
+      });
+      card.addEventListener("click", () => {
+        changeQty(category, item, 1, qtyValEl, card);
+      });
+    });
+  }
+
+  function changeQty(category, item, delta, qtyValEl, cardEl){
+    const k = keyOf(category, item.name);
+    const current = cart[k] ? cart[k].qty : 0;
+    const next = Math.max(0, current + delta);
+
+    if(next === 0){
+      delete cart[k];
+      cardEl.classList.remove("active");
+    } else {
+      cart[k] = { name: item.name, price: item.price, qty: next, category };
+      cardEl.classList.add("active");
+    }
+    qtyValEl.textContent = next;
+    renderCart();
+  }
+
+  function renderCart(){
+    const listEl = document.getElementById("cartList");
+    const entries = Object.values(cart);
+
+    if(entries.length === 0){
+      listEl.innerHTML = '<div class="cart-empty">No pops selected yet — tap a card or use + to add items.</div>';
+    } else {
+      listEl.innerHTML = entries.map(e => `
+        <div class="cart-row">
+          <span class="ci-name">${e.name}</span>
+          <span class="ci-qty">×${e.qty}</span>
+          <span class="ci-amt">₹${e.price * e.qty}</span>
+        </div>
+      `).join("");
+    }
+
+    const totalItems = entries.reduce((s,e) => s + e.qty, 0);
+    const totalAmount = entries.reduce((s,e) => s + e.price * e.qty, 0);
+
+    document.getElementById("itemCountTxt").textContent = totalItems;
+    document.getElementById("grandTotal").textContent = "₹" + totalAmount;
+    document.getElementById("generateBtn").disabled = entries.length === 0;
+  }
+
+  function resetAll(){
+    Object.keys(cart).forEach(k => delete cart[k]);
+    document.querySelectorAll(".qty-val").forEach(el => el.textContent = "0");
+    document.querySelectorAll(".pop-card").forEach(el => el.classList.remove("active"));
+    renderCart();
+  }
+
+  document.getElementById("clearBtn").addEventListener("click", resetAll);
+
+  document.getElementById("generateBtn").addEventListener("click", async () => {
+    const entries = Object.values(cart);
+    if(entries.length === 0) return;
+
+    const currentTag = billTag(billNumber);
+    const total = entries.reduce((s,e) => s + e.price * e.qty, 0);
+
+    document.getElementById("receiptBillNo").textContent = currentTag;
+
+    document.getElementById("receiptItems").innerHTML = entries.map(e => `
+      <div class="ritem">
+        <span>${e.name} <span class="rq">×${e.qty}</span></span>
+        <span>₹${e.price * e.qty}</span>
+      </div>
+    `).join("");
+
+    document.getElementById("receiptTotal").textContent = "₹" + total;
+
+    document.getElementById("modalOverlay").classList.add("show");
+
+    saveBillToSupabase(currentTag, entries, total);
+  });
+
+  async function saveBillToSupabase(tag, entries, total){
+    const syncTag = document.getElementById("syncTag");
+    if(!supabaseReady){
+      syncTag.textContent = "⚠ Supabase not configured — bill not saved to cloud";
+      syncTag.className = "sync-tag err";
+      return;
+    }
+    syncTag.textContent = "Saving…";
+    syncTag.className = "sync-tag";
+    const { error } = await supabaseClient.from("bills").insert({
+      bill_number: tag,
+      items: entries.map(e => ({ name: e.name, qty: e.qty, price: e.price, category: e.category })),
+      total: total
+    });
+    if(error){
+      syncTag.textContent = "⚠ Save failed: " + error.message;
+      syncTag.className = "sync-tag err";
+    } else {
+      syncTag.textContent = "✓ Saved to daily report";
+      syncTag.className = "sync-tag ok";
+      loadFloatingTotal();
+    }
+  }
+
+  document.getElementById("closeModalBtn").addEventListener("click", () => {
+    document.getElementById("modalOverlay").classList.remove("show");
+    billNumber += 1;
+    document.getElementById("billNoTag").textContent = billTag(billNumber);
+    resetAll();
+  });
+
+  document.getElementById("printBtn").addEventListener("click", () => {
+    window.print();
+  });
+
+  window.addEventListener("afterprint", () => {
+    billNumber += 1;
+    document.getElementById("billNoTag").textContent = billTag(billNumber);
+    document.getElementById("modalOverlay").classList.remove("show");
+    resetAll();
+  });
+
+  renderGrid(MILK_ITEMS, "milk", document.getElementById("milkGrid"));
+  renderGrid(WATER_ITEMS, "water", document.getElementById("waterGrid"));
+  renderCart();
+  fetchLatestBillNumber();
+
+  /* ---------- SEARCH ---------- */
+  function runSearch(){
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    document.querySelectorAll(".pop-card").forEach(card => {
+      const matches = !q || card.dataset.name.includes(q);
+      card.classList.toggle("hidden-by-search", !matches);
+    });
+  }
+  document.getElementById("searchBtn").addEventListener("click", runSearch);
+  document.getElementById("searchInput").addEventListener("input", runSearch);
+  document.getElementById("searchInput").addEventListener("keydown", (e) => {
+    if(e.key === "Enter") runSearch();
+  });
+
+  /* ---------- FLOATING TOTAL BAR ---------- */
+  async function loadFloatingTotal(){
+    const totalEl = document.getElementById("floatingTotal");
+    if(!supabaseReady){
+      totalEl.textContent = "₹0 (cloud sync off)";
+      return;
+    }
+    const today = new Date();
+    const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString();
+    const { data, error } = await supabaseClient
+      .from("bills")
+      .select("total")
+      .gte("created_at", startOfDay);
+    if(error){
+      totalEl.textContent = "₹0";
+      return;
+    }
+    const totalRevenue = data.reduce((s, b) => s + Number(b.total), 0);
+    totalEl.textContent = "₹" + totalRevenue;
+  }
+  document.getElementById("floatingRefreshBtn").addEventListener("click", loadFloatingTotal);
+  loadFloatingTotal();
+
+</script>
+
+</body>
+</html>
